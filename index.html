@@ -78,22 +78,6 @@
       color: var(--muted);
     }
 
-    .tg-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-      color: #181a1f;
-      background: var(--accent-yellow);
-      transition: opacity 0.2s ease;
-    }
-
-    .tg-btn:hover { opacity: 0.9; }
-
     /* Окно камеры с плеером iframe */
     .cam-card {
       background: var(--surface);
@@ -109,6 +93,20 @@
       aspect-ratio: 4 / 3;
       max-height: 75vh;
       background: #121418;
+    }
+
+    .cam-frame:fullscreen {
+      max-height: none;
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+    }
+
+    .cam-frame:-webkit-full-screen {
+      max-height: none;
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
     }
 
     .cam-frame iframe {
@@ -146,7 +144,14 @@
       flex-shrink: 0;
     }
 
-    .refresh-btn {
+    .cam-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
       background: transparent;
       color: var(--text);
       border: 1px solid var(--border);
@@ -156,7 +161,7 @@
       cursor: pointer;
     }
 
-    .refresh-btn:hover {
+    .action-btn:hover {
       border-color: var(--accent-yellow);
       color: var(--accent-yellow);
     }
@@ -196,6 +201,29 @@
       color: var(--accent-yellow);
       white-space: nowrap;
     }
+
+    /* Кнопка чата внизу */
+    .chat-cta {
+      display: flex;
+      justify-content: center;
+    }
+
+    .tg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      color: #181a1f;
+      background: var(--accent-yellow);
+      transition: opacity 0.2s ease;
+    }
+
+    .tg-btn:hover { opacity: 0.9; }
 
     /* Слот под рекламу */
     .ad-slot {
@@ -238,7 +266,6 @@
 <body>
   <div class="container">
     <header>
-      <!-- Левая часть больше не является ссылкой -->
       <div class="brand">
         <img src="./logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
         <div class="brand-text">
@@ -246,13 +273,10 @@
           <span>Онлайн-камера • вид на город</span>
         </div>
       </div>
-      <a class="tg-btn" href="https://t.me/fethiye_oludeniz" target="_blank" rel="noopener">
-        Чат Фетхие / Олюдениз
-      </a>
     </header>
 
     <main class="cam-card">
-      <div class="cam-frame">
+      <div class="cam-frame" id="cam-frame">
         <iframe
           id="cam-player"
           src="https://www.cameraftp.com/Camera/Cameraplayer.aspx?parentID=425597330&shareID=18272028&isEmbedded=true&mode=5&showTips=show&autoplay=off&speed=&hideFrameViewerButton=off&hideLiveViewerButton=off&hideMultiViewerButton=off&hideWinResizeButtons=off&hideCamDescr=off&hideLogo=off"
@@ -266,7 +290,10 @@
           <span class="dot"></span>
           <span id="updated-text">Плеер CameraFTP загружен</span>
         </span>
-        <button class="refresh-btn" id="refresh-btn" type="button">Обновить</button>
+        <div class="cam-actions">
+          <button class="action-btn" id="fullscreen-btn" type="button">Во весь экран</button>
+          <button class="action-btn" id="refresh-btn" type="button">Обновить</button>
+        </div>
       </div>
     </main>
 
@@ -288,6 +315,12 @@
     </section>
 
     <aside id="ad-slot" class="ad-slot" aria-label="Реклама"></aside>
+
+    <div class="chat-cta">
+      <a class="tg-btn" href="https://t.me/fethiye_oludeniz" target="_blank" rel="noopener">
+        Чат Фетхие / Олюдениз
+      </a>
+    </div>
 
     <footer>
       Панорама Фетхие • <a href="https://t.me/fethiye_oludeniz" target="_blank" rel="noopener">@fethiye_oludeniz</a>
@@ -322,6 +355,39 @@
       });
       updatedText.textContent = `Плеер обновлён в ${now}`;
     });
+
+    // --- Режим «Во весь экран» ---
+    const camFrame = document.getElementById("cam-frame");
+    const fsBtn = document.getElementById("fullscreen-btn");
+
+    function updateFsLabel() {
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      fsBtn.textContent = isFs ? "Выйти из полного экрана" : "Во весь экран";
+    }
+
+    fsBtn.addEventListener("click", async () => {
+      try {
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!isFs) {
+          if (camFrame.requestFullscreen) {
+            await camFrame.requestFullscreen();
+          } else if (camFrame.webkitRequestFullscreen) {
+            camFrame.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        updatedText.textContent = "Браузер заблокировал полноэкранный режим";
+      }
+    });
+
+    document.addEventListener("fullscreenchange", updateFsLabel);
+    document.addEventListener("webkitfullscreenchange", updateFsLabel);
 
     // --- Рекламный слот ---
     const adSlot = document.getElementById("ad-slot");
