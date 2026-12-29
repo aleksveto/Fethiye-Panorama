@@ -6,14 +6,13 @@
   <title>Панорама Фетхие</title>
   <style>
     :root {
-      --bg: #1e2126;          /* нейтрально-серый фон */
-      --surface: #272b32;     /* карточки */
+      --bg: #1e2126;
+      --surface: #272b32;
       --border: #363c46;
       --text: #e9ecf1;
       --muted: #9aa3b2;
-      --accent-yellow: #f6d57a; /* в тон шрифту логотипа */
-      --accent-coral: #e45c72;  /* в тон солнцу на логотипе */
-      --accent-blue: #3b5f8a;   /* в тон небу на логотипе */
+      --accent-yellow: #f6d57a;
+      --accent-coral: #e45c72;
     }
 
     * { box-sizing: border-box; }
@@ -38,7 +37,7 @@
       gap: 14px;
     }
 
-    /* Шапка с логотипом и ссылкой на чат */
+    /* Шапка */
     header {
       display: flex;
       align-items: center;
@@ -55,7 +54,6 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      text-decoration: none;
       color: inherit;
     }
 
@@ -96,7 +94,7 @@
 
     .tg-btn:hover { opacity: 0.9; }
 
-    /* Окно камеры */
+    /* Окно камеры с плеером iframe */
     .cam-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -105,19 +103,21 @@
     }
 
     .cam-frame {
+      position: relative;
       width: 100%;
+      /* Для 640x480. Когда перейдёте на 1920x1080, поменяйте на 16 / 9 */
+      aspect-ratio: 4 / 3;
+      max-height: 75vh;
       background: #121418;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    .cam-frame img {
+    .cam-frame iframe {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      height: auto;
-      display: block;
-      max-height: 75vh;
-      object-fit: contain;
+      height: 100%;
+      border: 0;
+      overflow: hidden;
     }
 
     .cam-bar {
@@ -197,7 +197,7 @@
       white-space: nowrap;
     }
 
-    /* Слот под рекламу (скрыт, пока пустой) */
+    /* Слот под рекламу */
     .ad-slot {
       display: none;
       background: var(--surface);
@@ -238,13 +238,14 @@
 <body>
   <div class="container">
     <header>
-      <a class="brand" href="https://t.me/fethiye_oludeniz" target="_blank" rel="noopener">
-        <img src="logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
+      <!-- Левая часть больше не является ссылкой -->
+      <div class="brand">
+        <img src="./logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
         <div class="brand-text">
           <h1>Панорама Фетхие</h1>
           <span>Онлайн-камера • вид на город</span>
         </div>
-      </a>
+      </div>
       <a class="tg-btn" href="https://t.me/fethiye_oludeniz" target="_blank" rel="noopener">
         Чат Фетхие / Олюдениз
       </a>
@@ -252,12 +253,18 @@
 
     <main class="cam-card">
       <div class="cam-frame">
-        <img id="cam-img" alt="Панорама Фетхие" />
+        <iframe
+          id="cam-player"
+          src="https://www.cameraftp.com/Camera/Cameraplayer.aspx?parentID=425597330&shareID=18272028&isEmbedded=true&mode=5&showTips=show&autoplay=off&speed=&hideFrameViewerButton=off&hideLiveViewerButton=off&hideMultiViewerButton=off&hideWinResizeButtons=off&hideCamDescr=off&hideLogo=off"
+          scrolling="no"
+          allowfullscreen
+          title="Плеер камеры Панорама Фетхие"
+        ></iframe>
       </div>
       <div class="cam-bar">
         <span class="status">
           <span class="dot"></span>
-          <span id="updated-text">Загрузка снимка...</span>
+          <span id="updated-text">Плеер CameraFTP загружен</span>
         </span>
         <button class="refresh-btn" id="refresh-btn" type="button">Обновить</button>
       </div>
@@ -288,28 +295,12 @@
   </div>
 
   <script>
-    // =================================================================
-    // НАСТРОЙКИ — при переходе на платный тариф меняйте значения здесь
-    // =================================================================
     const CONFIG = {
-      // Параметры CameraFTP (сейчас 640x480, позже поставьте 1920 и 1080)
-      camBaseUrl: "https://api.cameraftp.com/api/Camera/GetLastCameraImage.aspx",
-      parentID: "425563211",
-      shareID: "18271559",
-      width: 640,
-      height: 480,
-
-      // Интервал автообновления в секундах (3600 = 1 час; позже можно 60 или 300)
-      refreshSeconds: 3600,
-
-      // Рекламный блок (ручная замена): пока link пустой — блок скрыт
       ad: {
-        link: "",     // например: "https://example.com"
-        image: "",    // например: "banner.jpg" или URL картинки
-        text: ""      // запасной текст, если нет картинки
+        link: "",
+        image: "",
+        text: ""
       },
-
-      // Координаты Фетхие для погоды (Open-Meteo)
       weather: {
         lat: 36.6217,
         lon: 29.1164,
@@ -317,35 +308,20 @@
       }
     };
 
-    // --- Обновление снимка ---
-    const camImg = document.getElementById("cam-img");
+    // --- Перезагрузка плеера кнопкой «Обновить» ---
+    const player = document.getElementById("cam-player");
     const updatedText = document.getElementById("updated-text");
+    const basePlayerUrl = player.src;
 
-    function buildCamUrl() {
-      const params = new URLSearchParams({
-        parentID: CONFIG.parentID,
-        shareID: CONFIG.shareID,
-        index: "0",
-        width: String(CONFIG.width),
-        height: String(CONFIG.height),
-        t: String(Date.now()) // обход кэша браузера
-      });
-      return `${CONFIG.camBaseUrl}?${params.toString()}`;
-    }
-
-    function updateCamera() {
-      camImg.src = buildCamUrl();
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      player.src = `${basePlayerUrl}&t=${Date.now()}`;
       const now = new Date().toLocaleTimeString("ru-RU", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: CONFIG.weather.tz
       });
-      updatedText.textContent = `Снимок запрошен в ${now} (обновление раз в ${Math.round(CONFIG.refreshSeconds / 60)} мин)`;
-    }
-
-    document.getElementById("refresh-btn").addEventListener("click", updateCamera);
-    updateCamera();
-    setInterval(updateCamera, CONFIG.refreshSeconds * 1000);
+      updatedText.textContent = `Плеер обновлён в ${now}`;
+    });
 
     // --- Рекламный слот ---
     const adSlot = document.getElementById("ad-slot");
@@ -409,7 +385,7 @@
     }
 
     loadWeather();
-    setInterval(loadWeather, 30 * 60 * 1000); // обновление погоды раз в 30 минут
+    setInterval(loadWeather, 30 * 60 * 1000);
   </script>
 </body>
 </html>
