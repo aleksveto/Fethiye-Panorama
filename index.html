@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Панорама Фетхие</title>
+  <title>Панорама Фетхие 🎅</title>
   <style>
     :root {
       --bg: #1e2126;
@@ -37,17 +37,18 @@
       gap: 14px;
     }
 
-    /* Шапка */
+    /* Шапка с новогодней шапкой */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 14px 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
+      position: relative;
     }
 
     .brand {
@@ -55,6 +56,15 @@
       align-items: center;
       gap: 12px;
       color: inherit;
+      position: relative;
+    }
+
+    /* Контейнер для логотипа и новогодней шапки */
+    .brand-logo-container {
+      position: relative;
+      display: inline-block;
+      width: 56px;
+      height: 56px;
     }
 
     .brand img {
@@ -64,6 +74,39 @@
       object-fit: cover;
       border: 1px solid var(--border);
       background: #14171b;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Смешная новогодняя шапка Деда Мороза / Санты */
+    .santa-hat {
+      position: absolute;
+      top: -24px;
+      left: -12px;
+      width: 54px;
+      height: auto;
+      z-index: 10;
+      transform: rotate(-14deg);
+      pointer-events: none;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+      animation: bounce-hat 3s infinite ease-in-out;
+      transform-origin: bottom right;
+    }
+
+    @keyframes bounce-hat {
+      0%, 100% { transform: rotate(-14deg) scale(1); }
+      50% { transform: rotate(-18deg) scale(1.06); }
+    }
+
+    /* При наведении на шапку или логотип — шапка забавно вздрагивает */
+    .brand:hover .santa-hat {
+      animation: jiggle 0.4s ease-in-out 2;
+    }
+
+    @keyframes jiggle {
+      0%, 100% { transform: rotate(-14deg) scale(1); }
+      25% { transform: rotate(-8deg) scale(1.1); }
+      75% { transform: rotate(-22deg) scale(1.05); }
     }
 
     .brand-text h1 {
@@ -72,6 +115,9 @@
       font-weight: 700;
       letter-spacing: 0.2px;
       color: var(--accent-yellow);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .brand-text span {
@@ -331,9 +377,24 @@
   <div class="container">
     <header>
       <div class="brand">
-        <img src="./logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
+        <div class="brand-logo-container">
+          <!-- SVG-шапка Деда Мороза, которая слегка нахлобучена на логотип -->
+          <svg class="santa-hat" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- Красный колпак -->
+            <path d="M 15,62 C 12,42 32,15 65,18 C 72,19 82,24 80,32 C 78,40 68,42 62,40 C 48,35 32,46 25,60 Z" fill="#d92b34" />
+            <!-- Помпон -->
+            <circle cx="81" cy="30" r="9" fill="#fcfcfc" stroke="#e0e0e0" stroke-width="1" />
+            <circle cx="78" cy="27" r="5" fill="#ffffff" />
+            <!-- Белая меховая опушка -->
+            <path d="M 10,54 C 8,48 24,42 42,48 C 52,51 52,60 40,65 C 28,69 12,62 10,54 Z" fill="#fcfcfc" stroke="#e0e0e0" stroke-width="1" />
+            <ellipse cx="26" cy="56" rx="16" ry="7" fill="#ffffff" />
+            <ellipse cx="16" cy="55" rx="8" ry="6" fill="#f2f2f2" />
+            <ellipse cx="38" cy="58" rx="10" ry="5" fill="#fbfbfb" />
+          </svg>
+          <img src="./logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
+        </div>
         <div class="brand-text">
-          <h1>Панорама Фетхие</h1>
+          <h1>Панорама Фетхие <span style="font-size: 18px; margin-left: 2px;">🎅✨</span></h1>
           <span>Онлайн-камера • вид на город</span>
         </div>
       </div>
@@ -413,9 +474,9 @@
       camBaseUrl: "https://api.cameraftp.com/api/Camera/GetLastCameraImage.aspx",
       parentID: "425597330",
       shareID: "18272028",
-      width: 640,          // при переходе на платный тариф можно сменить на 1920
-      height: 480,         // и 1080
-      refreshSeconds: 3600, // 1 час; при платном тарифе можно уменьшить
+      width: 640,
+      height: 480,
+      refreshSeconds: 3600,
 
       ad: {
         link: "",
