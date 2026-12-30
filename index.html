@@ -49,6 +49,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       position: relative;
+      overflow: visible;
     }
 
     .brand {
@@ -62,9 +63,12 @@
     /* Контейнер для логотипа и новогодней шапки */
     .brand-logo-container {
       position: relative;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       width: 56px;
       height: 56px;
+      overflow: visible;
     }
 
     .brand img {
@@ -78,35 +82,34 @@
       z-index: 1;
     }
 
-    /* Смешная новогодняя шапка Деда Мороза / Санты */
+    /* Объёмная SVG-шапка Санты / Деда Мороза */
     .santa-hat {
       position: absolute;
-      top: -24px;
-      left: -12px;
-      width: 54px;
-      height: auto;
+      top: -22px;
+      left: -14px;
+      width: 68px;
+      height: 54px;
       z-index: 10;
-      transform: rotate(-14deg);
+      transform: rotate(-16deg);
+      transform-origin: 45% 85%;
       pointer-events: none;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
-      animation: bounce-hat 3s infinite ease-in-out;
-      transform-origin: bottom right;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+      animation: bounce-hat 3.2s infinite ease-in-out;
     }
 
     @keyframes bounce-hat {
-      0%, 100% { transform: rotate(-14deg) scale(1); }
-      50% { transform: rotate(-18deg) scale(1.06); }
+      0%, 100% { transform: rotate(-16deg) translateY(0); }
+      50% { transform: rotate(-12deg) translateY(-2px); }
     }
 
-    /* При наведении на шапку или логотип — шапка забавно вздрагивает */
     .brand:hover .santa-hat {
-      animation: jiggle 0.4s ease-in-out 2;
+      animation: jiggle 0.45s ease-in-out 2;
     }
 
     @keyframes jiggle {
-      0%, 100% { transform: rotate(-14deg) scale(1); }
-      25% { transform: rotate(-8deg) scale(1.1); }
-      75% { transform: rotate(-22deg) scale(1.05); }
+      0%, 100% { transform: rotate(-16deg); }
+      30% { transform: rotate(-7deg); }
+      70% { transform: rotate(-24deg); }
     }
 
     .brand-text h1 {
@@ -378,18 +381,43 @@
     <header>
       <div class="brand">
         <div class="brand-logo-container">
-          <!-- SVG-шапка Деда Мороза, которая слегка нахлобучена на логотип -->
-          <svg class="santa-hat" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-            <!-- Красный колпак -->
-            <path d="M 15,62 C 12,42 32,15 65,18 C 72,19 82,24 80,32 C 78,40 68,42 62,40 C 48,35 32,46 25,60 Z" fill="#d92b34" />
+          <svg class="santa-hat" viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="hatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff4b55" />
+                <stop offset="65%" stop-color="#d62430" />
+                <stop offset="100%" stop-color="#9e141e" />
+              </linearGradient>
+              <linearGradient id="furGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#e3e7ee" />
+              </linearGradient>
+            </defs>
+
+            <!-- Хвостик колпака, свисающий вправо -->
+            <path d="M 52 24 C 78 10, 102 22, 107 52 C 108 58, 102 60, 99 54 C 95 36, 80 28, 60 38 Z"
+                  fill="url(#hatRed)" />
+
+            <!-- Основной колпак -->
+            <path d="M 22 66 C 24 34, 42 16, 66 20 C 76 22, 83 30, 86 44 L 84 68 Z"
+                  fill="url(#hatRed)" />
+
+            <!-- Лёгкий блик на колпаке -->
+            <path d="M 38 56 C 42 36, 53 26, 65 27"
+                  fill="none" stroke="#ff8a90" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+
             <!-- Помпон -->
-            <circle cx="81" cy="30" r="9" fill="#fcfcfc" stroke="#e0e0e0" stroke-width="1" />
-            <circle cx="78" cy="27" r="5" fill="#ffffff" />
-            <!-- Белая меховая опушка -->
-            <path d="M 10,54 C 8,48 24,42 42,48 C 52,51 52,60 40,65 C 28,69 12,62 10,54 Z" fill="#fcfcfc" stroke="#e0e0e0" stroke-width="1" />
-            <ellipse cx="26" cy="56" rx="16" ry="7" fill="#ffffff" />
-            <ellipse cx="16" cy="55" rx="8" ry="6" fill="#f2f2f2" />
-            <ellipse cx="38" cy="58" rx="10" ry="5" fill="#fbfbfb" />
+            <circle cx="104" cy="58" r="10.5" fill="url(#furGrad)" />
+
+            <!-- Пушистый отворот -->
+            <g fill="url(#furGrad)">
+              <circle cx="24" cy="67" r="9.5" />
+              <circle cx="36" cy="69" r="10.5" />
+              <circle cx="49" cy="70" r="11" />
+              <circle cx="62" cy="69" r="10.5" />
+              <circle cx="74" cy="67" r="9.5" />
+              <circle cx="84" cy="65" r="8" />
+            </g>
           </svg>
           <img src="./logo.jpg" alt="Логотип чата Фетхие Олюдениз" />
         </div>
