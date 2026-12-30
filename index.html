@@ -78,7 +78,7 @@
       color: var(--muted);
     }
 
-    /* Окно камеры с плеером iframe */
+    /* Окно камеры */
     .cam-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -89,24 +89,59 @@
     .cam-frame {
       position: relative;
       width: 100%;
-      /* Для 640x480. Когда перейдёте на 1920x1080, поменяйте на 16 / 9 */
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 4 / 3; /* при 1920x1080 можно сменить на 16 / 9 */
       max-height: 75vh;
       background: #121418;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .cam-frame:fullscreen {
-      max-height: none;
-      width: 100vw;
-      height: 100vh;
-      aspect-ratio: auto;
-    }
-
+    .cam-frame:fullscreen,
     .cam-frame:-webkit-full-screen {
-      max-height: none;
+      position: fixed;
+      inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
       aspect-ratio: auto;
+      border-radius: 0;
+      z-index: 9999;
+    }
+
+    .cam-photo-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cam-photo-wrap.zoomed {
+      overflow: auto;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+
+    .cam-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transform-origin: center center;
+      transition: transform 0.2s ease;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .cam-frame:fullscreen .cam-photo-wrap img,
+    .cam-frame:-webkit-full-screen .cam-photo-wrap img {
+      width: 100vw;
+      height: 100dvh;
+      object-fit: contain;
     }
 
     .cam-frame iframe {
@@ -116,6 +151,33 @@
       height: 100%;
       border: 0;
       overflow: hidden;
+      display: none;
+    }
+
+    .cam-frame.mode-player .cam-photo-wrap { display: none; }
+    .cam-frame.mode-player iframe { display: block; }
+
+    /* Плавающая панель управления в полноэкранном режиме */
+    .fs-bar {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 10000;
+      background: rgba(30, 33, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    .cam-frame:fullscreen ~ .fs-bar,
+    .cam-frame:-webkit-full-screen ~ .fs-bar {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
     }
 
     .cam-bar {
@@ -147,7 +209,7 @@
     .cam-actions {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -156,12 +218,13 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 5px 11px;
+      padding: 5px 10px;
       font-size: 13px;
       cursor: pointer;
     }
 
-    .action-btn:hover {
+    .action-btn:hover,
+    .action-btn.active {
       border-color: var(--accent-yellow);
       color: var(--accent-yellow);
     }
@@ -202,29 +265,6 @@
       white-space: nowrap;
     }
 
-    /* Кнопка чата внизу */
-    .chat-cta {
-      display: flex;
-      justify-content: center;
-    }
-
-    .tg-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 22px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      color: #181a1f;
-      background: var(--accent-yellow);
-      transition: opacity 0.2s ease;
-    }
-
-    .tg-btn:hover { opacity: 0.9; }
-
     /* Слот под рекламу */
     .ad-slot {
       display: none;
@@ -249,6 +289,29 @@
       object-fit: cover;
       display: block;
     }
+
+    /* Кнопка чата внизу */
+    .chat-cta {
+      display: flex;
+      justify-content: center;
+    }
+
+    .tg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      color: #181a1f;
+      background: var(--accent-yellow);
+      transition: opacity 0.2s ease;
+    }
+
+    .tg-btn:hover { opacity: 0.9; }
 
     footer {
       text-align: center;
@@ -277,6 +340,9 @@
 
     <main class="cam-card">
       <div class="cam-frame" id="cam-frame">
+        <div class="cam-photo-wrap" id="photo-wrap">
+          <img id="cam-photo" alt="Панорама Фетхие" />
+        </div>
         <iframe
           id="cam-player"
           src="https://www.cameraftp.com/Camera/Cameraplayer.aspx?parentID=425597330&shareID=18272028&isEmbedded=true&mode=5&showTips=show&autoplay=off&speed=&hideFrameViewerButton=off&hideLiveViewerButton=off&hideMultiViewerButton=off&hideWinResizeButtons=off&hideCamDescr=off&hideLogo=off"
@@ -285,12 +351,26 @@
           title="Плеер камеры Панорама Фетхие"
         ></iframe>
       </div>
+
+      <div class="fs-bar" id="fs-bar">
+        <button class="action-btn" type="button" data-zoom="1">1x</button>
+        <button class="action-btn" type="button" data-zoom="1.5">1.5x</button>
+        <button class="action-btn" type="button" data-zoom="2">2x</button>
+        <button class="action-btn" type="button" id="fs-refresh-btn">Обновить</button>
+        <button class="action-btn" type="button" id="fs-exit-btn">Выйти</button>
+      </div>
+
       <div class="cam-bar">
         <span class="status">
           <span class="dot"></span>
-          <span id="updated-text">Плеер CameraFTP загружен</span>
+          <span id="updated-text">Загрузка снимка...</span>
         </span>
         <div class="cam-actions">
+          <button class="action-btn active" id="mode-photo-btn" type="button">Крупное фото</button>
+          <button class="action-btn" id="mode-player-btn" type="button">Плеер</button>
+          <button class="action-btn" type="button" data-zoom="1">1x</button>
+          <button class="action-btn" type="button" data-zoom="1.5">1.5x</button>
+          <button class="action-btn" type="button" data-zoom="2">2x</button>
           <button class="action-btn" id="fullscreen-btn" type="button">Во весь экран</button>
           <button class="action-btn" id="refresh-btn" type="button">Обновить</button>
         </div>
@@ -329,6 +409,13 @@
 
   <script>
     const CONFIG = {
+      camBaseUrl: "https://api.cameraftp.com/api/Camera/GetLastCameraImage.aspx",
+      parentID: "425597330",
+      shareID: "18272028",
+      width: 640,          // при переходе на платный тариф можно сменить на 1920
+      height: 480,         // и 1080
+      refreshSeconds: 3600, // 1 час; при платном тарифе можно уменьшить
+
       ad: {
         link: "",
         image: "",
@@ -341,53 +428,126 @@
       }
     };
 
-    // --- Перезагрузка плеера кнопкой «Обновить» ---
+    const camFrame = document.getElementById("cam-frame");
+    const photoWrap = document.getElementById("photo-wrap");
+    const camPhoto = document.getElementById("cam-photo");
     const player = document.getElementById("cam-player");
     const updatedText = document.getElementById("updated-text");
+    const modePhotoBtn = document.getElementById("mode-photo-btn");
+    const modePlayerBtn = document.getElementById("mode-player-btn");
     const basePlayerUrl = player.src;
 
-    document.getElementById("refresh-btn").addEventListener("click", () => {
-      player.src = `${basePlayerUrl}&t=${Date.now()}`;
-      const now = new Date().toLocaleTimeString("ru-RU", {
+    let currentMode = "photo";
+    let currentZoom = 1;
+
+    function formatTime() {
+      return new Date().toLocaleTimeString("ru-RU", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: CONFIG.weather.tz
       });
-      updatedText.textContent = `Плеер обновлён в ${now}`;
+    }
+
+    function buildPhotoUrl() {
+      const params = new URLSearchParams({
+        parentID: CONFIG.parentID,
+        shareID: CONFIG.shareID,
+        index: "0",
+        width: String(CONFIG.width),
+        height: String(CONFIG.height),
+        t: String(Date.now())
+      });
+      return `${CONFIG.camBaseUrl}?${params.toString()}`;
+    }
+
+    function refreshCamera() {
+      if (currentMode === "photo") {
+        camPhoto.src = buildPhotoUrl();
+        updatedText.textContent = `Фото обновлено в ${formatTime()}`;
+      } else {
+        player.src = `${basePlayerUrl}&t=${Date.now()}`;
+        updatedText.textContent = `Плеер обновлён в ${formatTime()}`;
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      if (mode === "photo") {
+        camFrame.classList.remove("mode-player");
+        modePhotoBtn.classList.add("active");
+        modePlayerBtn.classList.remove("active");
+      } else {
+        camFrame.classList.add("mode-player");
+        modePlayerBtn.classList.add("active");
+        modePhotoBtn.classList.remove("active");
+        setZoom(1);
+      }
+      refreshCamera();
+    }
+
+    function setZoom(zoom) {
+      currentZoom = zoom;
+      camPhoto.style.transform = zoom === 1 ? "none" : `scale(${zoom})`;
+      photoWrap.classList.toggle("zoomed", zoom > 1);
+      document.querySelectorAll("[data-zoom]").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.zoom) === zoom);
+      });
+    }
+
+    modePhotoBtn.addEventListener("click", () => setMode("photo"));
+    modePlayerBtn.addEventListener("click", () => setMode("player"));
+
+    document.querySelectorAll("[data-zoom]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (currentMode !== "photo") setMode("photo");
+        setZoom(Number(btn.dataset.zoom));
+      });
     });
 
-    // --- Режим «Во весь экран» ---
-    const camFrame = document.getElementById("cam-frame");
+    document.getElementById("refresh-btn").addEventListener("click", refreshCamera);
+    document.getElementById("fs-refresh-btn").addEventListener("click", refreshCamera);
+
+    // --- Полноэкранный режим + пересчёт при повороте ---
     const fsBtn = document.getElementById("fullscreen-btn");
 
     function updateFsLabel() {
-      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       fsBtn.textContent = isFs ? "Выйти из полного экрана" : "Во весь экран";
+      if (!isFs) setZoom(1);
+    }
+
+    async function exitFullscreenSafe() {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (_) {}
+      }
     }
 
     fsBtn.addEventListener("click", async () => {
       try {
-        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
         if (!isFs) {
-          if (camFrame.requestFullscreen) {
-            await camFrame.requestFullscreen();
-          } else if (camFrame.webkitRequestFullscreen) {
-            camFrame.webkitRequestFullscreen();
+          if (camFrame.requestFullscreen) await camFrame.requestFullscreen();
+          else if (camFrame.webkitRequestFullscreen) camFrame.webkitRequestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            try { await screen.orientation.lock("landscape"); } catch (_) {}
           }
         } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
+          await exitFullscreenSafe();
         }
-      } catch (err) {
+      } catch (_) {
         updatedText.textContent = "Браузер заблокировал полноэкранный режим";
       }
     });
 
+    document.getElementById("fs-exit-btn").addEventListener("click", () => {
+      exitFullscreenSafe().catch(() => {});
+    });
+
     document.addEventListener("fullscreenchange", updateFsLabel);
     document.addEventListener("webkitfullscreenchange", updateFsLabel);
+    window.addEventListener("orientationchange", () => setTimeout(updateFsLabel, 200));
 
     // --- Рекламный слот ---
     const adSlot = document.getElementById("ad-slot");
@@ -409,7 +569,7 @@
       adSlot.appendChild(a);
     }
 
-    // --- Погода (Open-Meteo, без ключа) ---
+    // --- Погода (Open-Meteo) ---
     function weatherCodeToText(code) {
       if (code === 0) return "Ясно";
       if (code <= 3) return "Переменная облачность";
@@ -444,14 +604,19 @@
         const tmrDesc = weatherCodeToText(data.daily.weather_code[1]);
         document.getElementById("w-tmr-temp").textContent = `${minT}°…${maxT}°`;
         document.getElementById("w-tmr-desc").textContent = tmrDesc;
-      } catch (err) {
+      } catch (_) {
         document.getElementById("w-now-desc").textContent = "Нет данных";
         document.getElementById("w-tmr-desc").textContent = "Нет данных";
       }
     }
 
+    refreshCamera();
+    setInterval(refreshCamera, CONFIG.refreshSeconds * 1000);
     loadWeather();
     setInterval(loadWeather, 30 * 60 * 1000);
   </script>
+
+  <script data-goatcounter="https://aleksvet.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
